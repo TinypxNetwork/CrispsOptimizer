@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="CrispsOptimizer.Pages.AuditPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CrispsOptimizer.Controls"
+    xmlns:local="using:CrispsOptimizer.Pages"
+    NavigationCacheMode="Required">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            MaxWidth="{StaticResource PageMaxWidth}"
+            Padding="{StaticResource PagePadding}"
+            HorizontalAlignment="Stretch">
+
+            <Grid>
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="环境体检" />
+                <StackPanel
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        AutomationProperties.Name="复制报告"
+                        Click="OnCopyClick"
+                        IsEnabled="{x:Bind HasReport, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="14" Glyph="&#xE8C8;" />
+                            <TextBlock x:Name="CopyLabel" Text="复制报告" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        AutomationProperties.Name="重新检测"
+                        Click="OnRefreshClick"
+                        IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                            <TextBlock Text="重新检测" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource BodySecondaryTextStyle}" Text="只读检测，不修改任何设置。除了各优化项的现状，还会指出那些流传很广、但对 Minecraft Java 版没有作用的“安慰剂”配置。" />
+
+            <StackPanel
+                Margin="0,16,0,0"
+                Spacing="6"
+                Visibility="{x:Bind IsWorking, Mode=OneWay}">
+                <ProgressBar IsIndeterminate="True" />
+                <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="正在检测…" />
+            </StackPanel>
+
+            <!-- 结论汇总 -->
+            <Border
+                Margin="0,16,0,0"
+                Style="{StaticResource CardStyle}"
+                Visibility="{x:Bind HasReport, Mode=OneWay}">
+                <StackPanel Spacing="10">
+                    <TextBlock
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind Headline, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <controls:StatusBadge Kind="Success" Text="{x:Bind GoodText, Mode=OneWay}" />
+                        <controls:StatusBadge Kind="Caution" Text="{x:Bind ImprovableText, Mode=OneWay}" />
+                        <controls:StatusBadge Kind="Critical" Text="{x:Bind HarmfulText, Mode=OneWay}" />
+                        <controls:StatusBadge Text="{x:Bind PlaceboText, Mode=OneWay}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{x:Bind Sections, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:AuditSectionViewModel">
+                        <StackPanel>
+                            <TextBlock
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource SectionHeaderStyle}"
+                                Text="{x:Bind Title}" />
+                            <Border Padding="0" Style="{StaticResource CardStyle}">
+                                <ItemsControl ItemsSource="{x:Bind Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="local:AuditRowViewModel">
+                                            <Grid
+                                                Padding="16,10"
+                                                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                                BorderThickness="0,0,0,1"
+                                                ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <controls:KindIcon
+                                                    Glyph="{x:Bind Glyph}"
+                                                    IconSize="14"
+                                                    Kind="{x:Bind Kind}" />
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Style="{StaticResource SecondaryTextStyle}"
+                                                        Text="{x:Bind Note}"
+                                                        Visibility="{x:Bind HasNote}" />
+                                                </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="2"
+                                                    MaxWidth="440"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    HorizontalTextAlignment="Right"
+                                                    IsTextSelectionEnabled="True"
+                                                    Text="{x:Bind Value}"
+                                                    TextWrapping="Wrap" />
+                                                <controls:StatusBadge
+                                                    Grid.Column="3"
+                                                    MinWidth="68"
+                                                    Kind="{x:Bind Kind}"
+                                                    Text="{x:Bind VerdictText}"
+                                                    Visibility="{x:Bind ShowBadge}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

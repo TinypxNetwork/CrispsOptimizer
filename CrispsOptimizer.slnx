@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CrispsOptimizer/CrispsOptimizer.csproj" />
+    <Project Path="src/CrispsOptimizer.Core/CrispsOptimizer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CrispsOptimizer.Core.Tests/CrispsOptimizer.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/CrispsOptimizer.Probe/CrispsOptimizer.Probe.csproj" />
+  </Folder>
+  <Folder Name="/解决方案项/">
+    <File Path="Directory.Build.props" />
+    <File Path="README.md" />
+    <File Path="build.ps1" />
+  </Folder>
+</Solution>

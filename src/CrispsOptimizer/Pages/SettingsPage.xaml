@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="CrispsOptimizer.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    NavigationCacheMode="Required">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            MaxWidth="{StaticResource PageMaxWidth}"
+            Padding="{StaticResource PagePadding}"
+            HorizontalAlignment="Stretch">
+
+            <TextBlock Style="{StaticResource PageTitleStyle}" Text="设置" />
+
+            <!-- 外观 -->
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SectionHeaderStyle}"
+                Text="外观" />
+            <Border Padding="16,14" Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE790;" Style="{StaticResource CardIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="应用主题" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="选择浅色、深色，或跟随 Windows 的设置。" />
+                    </StackPanel>
+                    <ComboBox
+                        x:Name="ThemeBox"
+                        Grid.Column="2"
+                        MinWidth="160"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="应用主题"
+                        SelectionChanged="OnThemeChanged">
+                        <ComboBoxItem Content="跟随系统" Tag="System" />
+                        <ComboBoxItem Content="浅色" Tag="Light" />
+                        <ComboBoxItem Content="深色" Tag="Dark" />
+                    </ComboBox>
+                </Grid>
+            </Border>
+
+            <!-- 优化行为 -->
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SectionHeaderStyle}"
+                Text="优化行为" />
+            <Border Padding="16,14" Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE81C;" Style="{StaticResource CardIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="一键优化前创建系统还原点" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="额外的保险，会让一键优化多花几十秒。本程序自己的备份已经可以逐项精确还原；需要先在 Windows 中开启“系统保护”。" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        Grid.Column="2"
+                        MinWidth="0"
+                        AutomationProperties.Name="一键优化前创建系统还原点"
+                        IsOn="{x:Bind ViewModel.CreateRestorePoint, Mode=TwoWay}"
+                        OffContent="关"
+                        OnContent="开" />
+                </Grid>
+            </Border>
+
+            <!-- 备份与还原 -->
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SectionHeaderStyle}"
+                Text="备份与还原" />
+            <Border Padding="16,14" Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE8B7;" Style="{StaticResource CardIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="原始配置备份" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.BackupSummary, Mode=OneWay}" />
+                        <TextBlock
+                            IsTextSelectionEnabled="True"
+                            Style="{StaticResource SecondaryTextStyle}"
+                            Text="{x:Bind ViewModel.BackupDirectory}" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Click="OnOpenBackupFolderClick"
+                        Content="打开文件夹" />
+                </Grid>
+            </Border>
+            <Border
+                Margin="0,4,0,0"
+                Padding="16,14"
+                Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE777;" Style="{StaticResource CardIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="恢复 Windows 默认值" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="不依赖备份，直接把所有优化项改回 Windows 的出厂默认值。用于备份丢失，或系统曾被其它优化工具修改过的情况。" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Click="OnResetDefaultsClick"
+                        Content="恢复默认值…"
+                        IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" />
+                </Grid>
+            </Border>
+            <Border
+                Margin="0,4,0,0"
+                Padding="16,14"
+                Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE9F9;" Style="{StaticResource CardIconStyle}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="操作日志" />
+                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="每一次应用、还原和失败都有记录，保留 30 天。" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Click="OnOpenLogFolderClick"
+                        Content="打开文件夹" />
+                </Grid>
+            </Border>
+
+            <!-- 关于 -->
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource SectionHeaderStyle}"
+                Text="关于" />
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <Image
+                            Width="44"
+                            Height="44"
+                            Source="ms-appx:///Assets/AppIcon.png" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Crisps 香酥优化器" />
+                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind VersionText}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock Text="面向《Minecraft: Java Edition》PvP 的 Windows 10 / 11 系统调优工具。所有优化项都来自论文《操作系统级配置调优对 Minecraft Java 版命中判定与攻击博弈体验的作用机理研究》中经过机理论证的调优基线；论文判定为安慰剂的配置一律不做。" TextWrapping="Wrap" />
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="本程序会做的" />
+                        <TextBlock Style="{StaticResource BodySecondaryTextStyle}" Text="只使用 Windows 公开的配置接口：注册表、NetAdapter / NetQos 模块、netsh、bcdedit、电源方案与显卡驱动配置。每一项在修改前都会保存原始值，可以逐项或一键还原。" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="本程序不会做的" />
+                        <TextBlock Style="{StaticResource BodySecondaryTextStyle}" Text="不修改游戏文件与 JVM 参数，不注入、不读写游戏内存，不拦截或延迟网络数据包，不改变系统时钟流速，不关闭 VBS / 内存完整性等安全功能，不常驻后台，不联网上传任何数据。" />
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="关于公平竞技" />
+                        <TextBlock Style="{StaticResource BodySecondaryTextStyle}" Text="这些调优只是消除你自己电脑上多余的排队与抖动，让数据包以最真实、最及时的状态收发。它不能突破服务端的 3.00 格攻击距离，也不能减少击退——任何声称能做到这些的“注册表”都不成立。" />
+                    </StackPanel>
+
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind SystemText}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

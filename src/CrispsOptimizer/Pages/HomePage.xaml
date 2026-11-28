@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="CrispsOptimizer.Pages.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CrispsOptimizer.Controls"
+    xmlns:vm="using:CrispsOptimizer.ViewModels"
+    NavigationCacheMode="Required">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            MaxWidth="{StaticResource PageMaxWidth}"
+            Padding="{StaticResource PagePadding}"
+            HorizontalAlignment="Stretch"
+            Spacing="8">
+
+            <TextBlock Style="{StaticResource PageTitleStyle}" Text="主页" />
+
+            <!-- 总体状态与两个主要操作 -->
+            <Border Margin="0,4,0,0" Style="{StaticResource HeroCardStyle}">
+                <Grid ColumnSpacing="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid
+                        Width="72"
+                        Height="72"
+                        VerticalAlignment="Top">
+                        <Ellipse Fill="{ThemeResource ControlFillColorSecondaryBrush}" Stroke="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                        <controls:KindIcon
+                            HorizontalAlignment="Center"
+                            Glyph="{x:Bind ViewModel.HeroGlyph, Mode=OneWay}"
+                            IconSize="32"
+                            Kind="{x:Bind ViewModel.HeroKind, Mode=OneWay}" />
+                        <ProgressRing
+                            Width="72"
+                            Height="72"
+                            IsActive="{x:Bind ViewModel.ShowProgress, Mode=OneWay}" />
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock
+                            AutomationProperties.HeadingLevel="Level2"
+                            Style="{StaticResource TitleTextBlockStyle}"
+                            Text="{x:Bind ViewModel.HeroTitle, Mode=OneWay}" />
+                        <TextBlock Style="{StaticResource BodySecondaryTextStyle}" Text="{x:Bind ViewModel.HeroSubtitle, Mode=OneWay}" />
+
+                        <StackPanel
+                            Margin="0,16,0,0"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <Button
+                                MinWidth="140"
+                                AutomationProperties.Name="{x:Bind ViewModel.OptimizeButtonText, Mode=OneWay}"
+                                Click="OnOptimizeClick"
+                                IsEnabled="{x:Bind ViewModel.CanOptimize, Mode=OneWay}"
+                                Style="{StaticResource AccentButtonStyle}"
+                                ToolTipService.ToolTip="应用所有勾选的优化项，并修复检测到的负优化配置">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontSize="16" Glyph="&#xE945;" />
+                                    <TextBlock Text="{x:Bind ViewModel.OptimizeButtonText, Mode=OneWay}" />
+                                </StackPanel>
+                            </Button>
+                            <Button
+                                MinWidth="140"
+                                AutomationProperties.Name="关闭优化"
+                                Click="OnRestoreClick"
+                                IsEnabled="{x:Bind ViewModel.CanRestore, Mode=OneWay}"
+                                ToolTipService.ToolTip="把本程序改动过的设置还原为优化之前的原始配置">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontSize="16" Glyph="&#xE7A7;" />
+                                    <TextBlock Text="关闭优化" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <StackPanel
+                            Margin="0,16,0,0"
+                            Spacing="6"
+                            Visibility="{x:Bind ViewModel.ShowProgress, Mode=OneWay}">
+                            <ProgressBar IsIndeterminate="{x:Bind ViewModel.ProgressIndeterminate, Mode=OneWay}" Value="{x:Bind ViewModel.ProgressValue, Mode=OneWay}" />
+                            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.ProgressText, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 提示条。关闭状态的 InfoBar 仍会参与布局并占用 StackPanel 的间距，所以同时绑定 Visibility。 -->
+            <InfoBar
+                Title="演示模式"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsDemo}"
+                Message="所有操作都作用在一台模拟的电脑上，不会修改你的系统。去掉 --demo 参数启动即可正常使用。"
+                Severity="Informational"
+                Visibility="{x:Bind ViewModel.IsDemo}" />
+
+            <InfoBar
+                Title="只读模式"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsReadOnly}"
+                Message="当前没有管理员权限，只能查看检测结果，不能应用或还原优化。"
+                Severity="Warning"
+                Visibility="{x:Bind ViewModel.IsReadOnly}">
+                <InfoBar.ActionButton>
+                    <Button Click="OnElevateClick" Content="以管理员身份重新启动" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <InfoBar
+                x:Name="ReportBar"
+                Title="{x:Bind ViewModel.LastReportTitle, Mode=OneWay}"
+                Closed="OnReportBarClosed"
+                IsOpen="{x:Bind ViewModel.HasLastReport, Mode=OneWay}"
+                Message="{x:Bind ViewModel.LastReportMessage, Mode=OneWay}"
+                Severity="{x:Bind ViewModel.LastReportSeverity, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.HasLastReport, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button Click="OnReportDetailsClick" Content="查看详情" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <InfoBar
+                Title="需要重启 Windows"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsRebootPending, Mode=OneWay}"
+                Message="部分设置要到下次重启才生效。请使用“重启”而不是“关机再开机”：启用快速启动时，关机不会重新加载内核配置。"
+                Severity="Informational"
+                Visibility="{x:Bind ViewModel.IsRebootPending, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button Click="OnRestartClick" Content="立即重启" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <InfoBar
+                Title="发现负优化配置"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasIssues, Mode=OneWay}"
+                Message="{x:Bind ViewModel.IssuesText, Mode=OneWay}"
+                Severity="Error"
+                Visibility="{x:Bind ViewModel.HasIssues, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button Click="OnViewTweaksClick" Content="查看" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+
+            <InfoBar
+                Title="检测未完成"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasLoadError, Mode=OneWay}"
+                Message="{x:Bind ViewModel.LoadError, Mode=OneWay}"
+                Severity="Error"
+                Visibility="{x:Bind ViewModel.HasLoadError, Mode=OneWay}" />
+
+            <!-- 系统摘要：宽度不够时自动换行 -->
+            <ItemsRepeater Margin="0,4,0,0" ItemsSource="{x:Bind ViewModel.Tiles}">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout
+                        ItemsStretch="Fill"
+                        MinColumnSpacing="8"
+                        MinItemHeight="116"
+                        MinItemWidth="180"
+                        MinRowSpacing="8" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SummaryTileViewModel">
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon
+                                        FontSize="14"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Glyph="{x:Bind Glyph, Mode=OneWay}" />
+                                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Caption}" />
+                                </StackPanel>
+                                <TextBlock
+                                    Margin="0,6,0,0"
+                                    MaxLines="1"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="{x:Bind Title, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTipService.ToolTip="{x:Bind Title, Mode=OneWay}" />
+                                <TextBlock
+                                    MaxLines="2"
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    Text="{x:Bind Subtitle, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+
+            <!-- 分类进度 -->
+            <Grid Margin="0,16,0,0">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.HeadingLevel="Level2"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="优化进度" />
+                <HyperlinkButton
+                    HorizontalAlignment="Right"
+                    Click="OnViewTweaksClick"
+                    Content="查看全部优化项目" />
+            </Grid>
+            <Border Padding="0" Style="{StaticResource CardStyle}">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Categories}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CategorySummaryViewModel">
+                            <Grid
+                                Padding="16,12"
+                                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                BorderThickness="0,0,0,1"
+                                ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <controls:KindIcon
+                                    Glyph="{x:Bind Glyph}"
+                                    IconSize="16"
+                                    Kind="{x:Bind Kind, Mode=OneWay}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Title}" />
+                                <ProgressBar
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="{x:Bind Title}"
+                                    Value="{x:Bind Fraction, Mode=OneWay}" />
+                                <TextBlock
+                                    Grid.Column="3"
+                                    MinWidth="150"
+                                    VerticalAlignment="Center"
+                                    HorizontalTextAlignment="Right"
+                                    Style="{StaticResource SecondaryTextStyle}"
+                                    Text="{x:Bind Text, Mode=OneWay}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <!-- 论文结论 -->
+            <TextBlock
+                Margin="0,16,0,0"
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                Text="研究结论参考" />
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="14">
+                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.ResearchFigures, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout
+                                ItemsStretch="Fill"
+                                MinColumnSpacing="16"
+                                MinItemHeight="76"
+                                MinItemWidth="190"
+                                MinRowSpacing="12" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ResearchFigure">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Name}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock
+                                            VerticalAlignment="Bottom"
+                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                            Text="{x:Bind Before}"
+                                            TextDecorations="Strikethrough" />
+                                        <FontIcon
+                                            Margin="0,0,0,3"
+                                            VerticalAlignment="Bottom"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                            Glyph="&#xE72A;" />
+                                        <TextBlock
+                                            VerticalAlignment="Bottom"
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                            Style="{StaticResource SubtitleTextBlockStyle}"
+                                            Text="{x:Bind After}" />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind Note}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.ResearchCaption, Mode=OneWay}" />
+                    <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="本程序不修改游戏文件，也改变不了服务端的 3.00 格攻击距离与击退数值；它只消除你自己电脑上的延迟与抖动。" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,95 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>CrispsOptimizer</RootNamespace>
+    <AssemblyName>CrispsOptimizer</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- WinUI 3：非打包 + 自包含，拷贝即用，无需安装 Windows App Runtime / .NET -->
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+
+    <!-- 自定义入口点（Program.cs），用于在初始化 XAML 之前处理提权与单实例 -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+
+    <AssemblyTitle>Crisps 香酥优化器</AssemblyTitle>
+    <Description>Minecraft Java 版 Windows 系统调优工具</Description>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- 裁剪未用到的代码：自包含发布从约 170 MB 降到约 80 MB。
+         全部界面绑定用 x:Bind、JSON 用源生成器、互操作用 LibraryImport，裁剪分析无警告。 -->
+    <PublishTrimmed>true</PublishTrimmed>
+
+    <!-- 发布瘦身：去掉只有调试器才用得到的运行时文件，以及用不到的界面语言（见文件末尾的两个 Target）。
+         要保留完整文件：dotnet publish -p:SlimPayload=false -->
+    <SlimPayload Condition="'$(SlimPayload)' == ''">true</SlimPayload>
+    <!-- WinUI 自带控件文字（右键菜单、辅助功能名称等）保留哪些语言；其它系统语言回退到 en-us。 -->
+    <KeepUiLanguages Condition="'$(KeepUiLanguages)' == ''">en-us;zh-CN;zh-TW</KeepUiLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 只引用 WinUI 组件包（会传递引入 Base / Foundation / InteractiveExperiences），
+         不引用整个元包，避免把 AI / ML / Widgets / Search 等无关运行库打进自包含输出。 -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrispsOptimizer.Core\CrispsOptimizer.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 窗口图标在运行时按文件路径加载（AppWindow.SetIcon），需要随程序输出。 -->
+    <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="Assets\AppIcon.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!--
+    瘦身一：.NET 运行时包里只为调试 / 诊断准备、程序正常运行时从不加载的原生文件（约 8 MB）：
+      mscordaccore*.dll、mscordbi.dll   调试器的数据访问组件，只由调试器加载
+      Microsoft.DiaSymReader.Native.*   读写旧式 Windows PDB，本程序用的是内嵌的可移植 PDB
+      createdump.exe                    崩溃转储工具，需要设置环境变量才会启用
+      clrgc.dll、clrgcexp.dll           备用垃圾回收器，需要显式配置才会加载
+      msquic.dll                        HTTP/3 传输库，本程序不联网（System.Net.Quic 已被裁剪掉）
+    从 RuntimePackAsset 中移除而不是发布后再删：deps.json 由同一份清单生成，
+    两者保持一致，宿主才不会因为“清单里有、磁盘上没有”而拒绝启动。
+    （ResolveRuntimePackAssets 同时把这些文件放进了 ReferenceCopyLocalPaths，所以两处都要移除。）
+  -->
+  <Target Name="SlimRuntimePack" AfterTargets="ResolveRuntimePackAssets" Condition="'$(SlimPayload)' == 'true'">
+    <ItemGroup>
+      <_SlimRuntimeFile Include="@(RuntimePackAsset)"
+                        Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(RuntimePackAsset.Filename)%(RuntimePackAsset.Extension)', '(?i)^(mscordaccore.*\.dll|mscordbi\.dll|Microsoft\.DiaSymReader\.Native\..*\.dll|createdump\.exe|clrgc\.dll|clrgcexp\.dll|msquic\.dll)\z'))" />
+      <RuntimePackAsset Remove="@(_SlimRuntimeFile)" />
+      <ReferenceCopyLocalPaths Remove="@(_SlimRuntimeFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    瘦身二：Windows App SDK 附带 80 多种语言的 WinUI 控件资源（每种语言一个文件夹，共约 3 MB、170 个文件）。
+    本程序界面只有中文，这里只保留 KeepUiLanguages 列出的语言。
+  -->
+  <Target Name="SlimUiLanguages" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(SlimPayload)' == 'true'">
+    <PropertyGroup>
+      <_KeepUiLanguagesPattern>$(KeepUiLanguages.Replace(';', '|'))</_KeepUiLanguagesPattern>
+    </PropertyGroup>
+    <ItemGroup>
+      <_SlimLanguageFile Include="@(ResolvedFileToPublish)"
+                         Condition="'%(ResolvedFileToPublish.Extension)' == '.mui' and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '(?i)^($(_KeepUiLanguagesPattern))[\\/]'))" />
+      <ResolvedFileToPublish Remove="@(_SlimLanguageFile)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

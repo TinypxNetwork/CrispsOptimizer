@@ -1,0 +1,10 @@
+# 构建产物
+artifacts/
+dist/
+bin/
+obj/
+
+# IDE
+.vs/
+*.user
+*.suo
